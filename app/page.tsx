@@ -9,15 +9,28 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
 
   const handleCheck = async () => {
-    const addresses = wallets
+    const rawAddresses = wallets
       .split('\n')
       .map(addr => addr.trim())
       .filter(addr => addr.length > 0);
 
-    if (addresses.length === 0) {
+    if (rawAddresses.length === 0) {
       alert('Please enter at least one wallet address');
       return;
     }
+
+    const validAddresses = rawAddresses.filter(addr => {
+      const isEVM = /^0x[a-fA-F0-9]{40}$/.test(addr);
+      const isAllora = addr.startsWith('allo') && addr.length > 4;
+      return isEVM || isAllora;
+    });
+
+    if (validAddresses.length === 0) {
+      alert('No valid wallet addresses found. Please check your input.');
+      return;
+    }
+
+    const uniqueAddresses = [...new Set(validAddresses.map(addr => addr.toLowerCase()))];
 
     setLoading(true);
     setResults([]);
@@ -28,7 +41,7 @@ export default function Home() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ addresses }),
+        body: JSON.stringify({ addresses: uniqueAddresses }),
       });
 
       const data = await response.json();
@@ -54,8 +67,9 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-3 sm:p-4 pb-16">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <div className="flex-1 p-3 sm:p-16 pb-16">
+        <div className="max-w-4xl mx-auto">
         <div className="text-center mb-4">
           <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-1">
             Allora Points Checker
@@ -215,8 +229,9 @@ export default function Home() {
           </div>
         )}
       </div>
+    </div>
 
-      <footer className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 py-3 px-4">
+      <footer className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 py-3 px-4 shadow-lg">
         <div className="max-w-4xl mx-auto text-center">
           <p className="text-xs text-gray-600">
             Built by{' '}
